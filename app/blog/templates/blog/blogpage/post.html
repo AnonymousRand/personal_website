@@ -58,8 +58,8 @@ const MARK_COMMENTS_AS_READ_URL = "{{ url_for('blog.' ~ blogpage_id ~ '.mark_com
       <h2 class="mt-2 mb-0 p-mb-0 text--blue-deep-dark fs-7">{{ post.subtitle|safe }}</h2>
     {% endif %}
     <div class="d-flex align-items-center mt-2 fs-9">
-      {% if post.updated_timestamp is not none %}
-        <span class="post__timestamp me-3 mb-0 text--black">{{ moment(post.timestamp).format("Y/M/D") }} | updated {{ moment(post.updated_timestamp).format("Y/M/D") }}</span>
+      {% if post.major_update_timestamp is not none %}
+        <span class="post__timestamp me-3 mb-0 text--black">{{ moment(post.timestamp).format("Y/M/D") }} | major update {{ moment(post.major_update_timestamp).format("Y/M/D") }}</span>
       {% else %}
         <span class="post__timestamp me-3 mb-0 text--black">{{ moment(post.timestamp).format("Y/M/D") }}</span>
       {% endif %}

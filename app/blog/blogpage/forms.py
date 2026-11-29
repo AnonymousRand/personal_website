@@ -45,7 +45,7 @@ class CreateBlogpostForm(BlogpostBaseForm):
 class EditBlogpostForm(BlogpostBaseForm):
     delete_files = SelectMultipleField("delete files")
     delete_unused_files = BooleanField("delete unused files")
-    update_updated_timestamp = BooleanField("update updated timestamp")
+    mark_major_update = BooleanField("mark major update")
     save_blogpost = SubmitField("save")
     edit_blogpost_form_submit = SubmitField("submit")
 

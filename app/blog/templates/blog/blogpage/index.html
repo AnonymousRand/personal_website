@@ -39,8 +39,8 @@ const TOTAL_PAGES = {{ total_pages }};
           </div>
   
           <div class="d-flex align-items-center mt-2">
-            {% if post.updated_timestamp is not none %}
-              <span class="flex-basis-75 me-3 mb-0">{{ moment(post.timestamp).format("Y/M/D") }} | updated {{ moment(post.updated_timestamp).format("Y/M/D") }}</span>
+            {% if post.major_update_timestamp is not none %}
+              <span class="flex-basis-75 me-3 mb-0">{{ moment(post.timestamp).format("Y/M/D") }} | major update {{ moment(post.major_update_timestamp).format("Y/M/D") }}</span>
             {% else %}
               <span class="flex-basis-75 me-3 mb-0">{{ moment(post.timestamp).format("Y/M/D") }}</span>
             {% endif %}
@@ -57,8 +57,8 @@ const TOTAL_PAGES = {{ total_pages }};
           {% endif %}
   
           <div class="d-flex align-items-center mt-2">
-            {% if post.updated_timestamp is not none %}
-              <span class="flex-basis-75 me-3 mb-0 text--black">{{ moment(post.timestamp).format("Y/M/D") }} | updated {{ moment(post.updated_timestamp).format("Y/M/D") }}</span>
+            {% if post.major_update_timestamp is not none %}
+              <span class="flex-basis-75 me-3 mb-0 text--black">{{ moment(post.timestamp).format("Y/M/D") }} | major update {{ moment(post.major_update_timestamp).format("Y/M/D") }}</span>
             {% else %}
               <span class="flex-basis-75 me-3 mb-0 text--black">{{ moment(post.timestamp).format("Y/M/D") }}</span>
             {% endif %}

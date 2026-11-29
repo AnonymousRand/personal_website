@@ -131,7 +131,7 @@ class Post(db.Model):
         server_default=sa.func.current_timestamp(), index=True
     )
 
-    updated_timestamp: so.Mapped[datetime] = so.mapped_column(
+    major_update_timestamp: so.Mapped[datetime] = so.mapped_column(
         nullable=True, default=None, server_default=None
     )
 
@@ -189,15 +189,15 @@ class Post(db.Model):
             return "there is already a post with that title or sanitized title 0~0"
         return ""
 
-    def add_timestamps(self, should_update_updated_timestamp: bool, old_blogpage_id=None) -> None:
+    def add_timestamps(self, should_mark_major_update: bool, old_blogpage_id=None) -> None:
         """
         preconditions:
             - post must already be added to the db or at least the transaction (`db.session.add()`).
             - post must have `blogpage` field auto-generated (`db.session.flush()`).
         """
 
-        if should_update_updated_timestamp:
-            self.updated_timestamp = datetime.now(timezone.utc)
+        if should_mark_major_update:
+            self.major_update_timestamp = datetime.now(timezone.utc)
 
         was_originally_published = False
         if old_blogpage_id is not None:
@@ -205,9 +205,9 @@ class Post(db.Model):
             if old_blogpage is not None:
                 was_originally_published = old_blogpage.is_published
         if not was_originally_published:
-            # keep updating created time instead of updated time if not already published
+            # keep updating created time instead of major update time if not already published
             self.timestamp = datetime.now(timezone.utc)
-            self.updated_timestamp = None
+            self.major_update_timestamp = None
 
     def get_comment_count(self) -> int:
         # god bless https://blog.miguelgrinberg.com/post/the-flask-mega-tutorial-part-viii-followers

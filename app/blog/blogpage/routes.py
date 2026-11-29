@@ -50,7 +50,7 @@ def get_posts(*args, **kwargs):
             (
                 db.session.query(Post).join(Post.blogpage)
                 .filter_by(is_login_required=False, is_published=True)
-                .order_by(sa_func.coalesce(Post.updated_timestamp, Post.timestamp).desc())
+                .order_by(sa_func.coalesce(Post.major_update_timestamp, Post.timestamp).desc())
             ),
             page=page_num, per_page=current_app.config["POSTS_PER_PAGE"], error_out=False
         )
@@ -58,7 +58,7 @@ def get_posts(*args, **kwargs):
         posts = db.paginate(
             (
                 db.session.query(Post).filter_by(blogpage_id=blogpage_id)
-                .order_by(sa_func.coalesce(Post.updated_timestamp, Post.timestamp).desc())
+                .order_by(sa_func.coalesce(Post.major_update_timestamp, Post.timestamp).desc())
             ),
             page=page_num, per_page=current_app.config["POSTS_PER_PAGE"], error_out=False
         )
@@ -109,19 +109,19 @@ def get_post(post, post_id, post_sanitized_title, *args, **kwargs):
 
     add_comment_form = AddCommentForm()
     posts_in_curr_bp = db.session.query(Post).filter_by(blogpage_id=post.blogpage_id)
-    curr_coalesced_timestamp = post.updated_timestamp if post.updated_timestamp is not None \
-            else post.timestamp
+    curr_coalesced_timestamp = post.major_update_timestamp \
+            if post.major_update_timestamp is not None else post.timestamp
     # non-admin users viewing an unlisted post cannot enumerate via previous/next post
     if is_unprivileged_mode:
         prev_post = None
         next_post = None
     else:
         prev_post = posts_in_curr_bp.filter(
-            sa_func.coalesce(Post.updated_timestamp, Post.timestamp) < curr_coalesced_timestamp
-        ).order_by(sa_func.coalesce(Post.updated_timestamp, Post.timestamp).desc()).first()
+            sa_func.coalesce(Post.major_update_timestamp, Post.timestamp) < curr_coalesced_timestamp
+        ).order_by(sa_func.coalesce(Post.major_update_timestamp, Post.timestamp).desc()).first()
         next_post = posts_in_curr_bp.filter(
-            sa_func.coalesce(Post.updated_timestamp, Post.timestamp) > curr_coalesced_timestamp
-        ).order_by(sa_func.coalesce(Post.updated_timestamp, Post.timestamp)).first()
+            sa_func.coalesce(Post.major_update_timestamp, Post.timestamp) > curr_coalesced_timestamp
+        ).order_by(sa_func.coalesce(Post.major_update_timestamp, Post.timestamp)).first()
     return render_template(
         "blog/blogpage/post.html", post=post, prev_post=prev_post, next_post=next_post,
         toc_tokens=content_md.toc_tokens if content_md is not None else None,
@@ -172,7 +172,7 @@ def create_post(*args, **kwargs):
     err = post.validate_titles_and_flush(should_add_to_db=True)
     if err:
         return jsonify(flash_msg=err)
-    post.add_timestamps(should_update_updated_timestamp=False)
+    post.add_timestamps(should_mark_major_update=False)
 
     # upload files if any
     files_base_path = bp_utils.get_files_base_path(post)
@@ -232,7 +232,7 @@ def edit_post(post, post_id, *args, **kwargs):
     if err:
         return jsonify(flash_msg=err)
     post.add_timestamps(
-        should_update_updated_timestamp=request.form.get("update_updated_timestamp"),
+        should_mark_major_update=request.form.get("mark_major_update"),
         old_blogpage_id=old_blogpage_id
     )
 
