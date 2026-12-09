@@ -16,9 +16,9 @@ label:has(+ * [required]):after {
   content:" *";
 }
 
-// make list elements that have multiple lines (and are hence wrapped in a `<p>`) not inject extra
-// spacing after itself unless it ends with display math, so that nested list spacing is correct
-li > p:last-of-type:not(:has(.display-math)) {
+// remove extra spacing before a nested list, since bootstrap removes spacing *after*
+// nested lists and it would thus be ugly to have spacing before but not after them
+li > p:has(+ ol, + ul):not(:has(.display-math)) {
   margin-bottom: 0;
 }
 
