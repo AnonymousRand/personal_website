@@ -73,16 +73,29 @@ keep up-to-date:
         - make sure the mysql port (default 3306) is exposed from docker and there is a `.env` file on the host with `DATABASE_URL` pointing to `localhost`.
         - use `mysql -u anonrand -p --protocol=tcp` to connect so it doesn't try to use a unix socket.
 - to edit database schema:
-    - edit [./app/models.py](./app/models.py) on the host.
-    - run `flask db migrate` on the host in the python venv; this requires mysql connectivity from the host.
-    - CHECK MIGRATION SCRIPT IN [./migrations/versions/](./migrations/versions/)!!
-        - if renaming columns, you will probably have to edit the alembic script in [./migrations/versions/](./migrations/versions/) to use `alter_column()`! `existing_type` is a required argument:
+    1. edit [./app/models.py](./app/models.py) on the host.
+    2. run `flask db migrate -m <optional description of changes>` on the host in the python venv. this does require mysql connectivity from the host, as well as `.env` to be readable by whoever installed the venv (e.g. via the group)! the current setup does not allow non-root flask to connect to the mysql socket inside a docker named volume, so we can use a temporary docker container to tunnel the socket using `socat` as follows:
+
+        ```bash
+        mkdir mysql_sckt.tmp/
+        docker run --rm -it \
+            -v shared_sckts:<path to sockets in volume, e.g. `/run/sockets/`> \
+            -v "$(pwd)/mysql_sckt.tmp/:/container_sckts/" \
+            alpine/socat \
+            UNIX-LISTEN:/container_sckts/<socket name>,fork,reuseaddr,user=$(id -u),group=$(id -g),mode=660 \
+            UNIX-CONNECT:<path to sockets in volume>/<socket name>
+        ```
+
+        then, set the database connection url in `.env` to use the socket at `./mysql_sckt.tmp/<socket name>`.
+
+    3. IMPORTANT: check the generated alembic migration script in [./migrations/versions/](./migrations/versions/)!!
+        - if renaming columns, you will probably have to edit the script to use `alter_column()` instead of adding and dropping a column, as otherwise all existing data for that column will be lost!
         
             ```
-            batch_op.alter_column(column_name='[]', new_column_name='[]', existing_type=[])
+            batch_op.alter_column(column_name='<old name>', new_column_name='<new name>', existing_type=<...>)
             ```
 
-            reference [./migrations/versions/79665802aa08_rename_blogpage_title_and_subtitle_to_.py](./migrations/versions/79665802aa08_rename_blogpage_title_and_subtitle_to_.py) for examples.
+            (note that `existing_type` is a required argument.) reference [./migrations/versions/79665802aa08_rename_blogpage_title_and_subtitle_to_.py](./migrations/versions/79665802aa08_rename_blogpage_title_and_subtitle_to_.py) for examples.
 
         - if changing `unique` constraint, you will need
 
@@ -95,7 +108,10 @@ keep up-to-date:
             ```
             batch_op.drop_constraint("[constraint_name]", type_='unique')
             ```
-    - run `flask db upgrade` on the host in the python venv or restart the docker containers.
+        - if making manual edits, make sure downgrade commands are executed in reverse order compared to their corresponding upgrade commands.
+
+    4. run `flask db upgrade` on the host in the python venv or restart the docker containers.
+        - if you see errors in docker startup that seem to suggest the most recent migration is trying to be applied twice, following an earlier shutdown of the container, it may be that during the last shutdown, the migration had only been partially applied to the db (this happens with mysql since it doesn't support transactional ddl). if this is the case, either manually rollback the partial changes that were applied, or manually apply the full change and run `flask db stamp head` from the host to tell alembic that the db is up to date and doesn't need that migration to be run anymore.
 
 ### access control notes
 

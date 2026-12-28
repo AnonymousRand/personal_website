@@ -1,4 +1,4 @@
-"""empty message
+"""increase post subtitle maxlen to 1000
 
 Revision ID: 6a3a15dcd32d
 Revises: ad1a693b2723
