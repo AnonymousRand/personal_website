@@ -159,12 +159,12 @@ class Post(db.Model):
     ############################################################################
     # utils
 
-    SANIT_TITLE_PATTERN = re.compile(r"[^A-Za-z0-9-]")
     # chars to replace with hyphen in sanitized titles (the two dashes are em and en dashes)
-    SANIT_TITLE_REPLACE_WITH_HYPH = "/—–_"
+    SANIT_TITLE_REPLACE_WITH_HYPH = "/_.\N{EM DASH}\N{EN DASH}"
     SANIT_TITLE_HYPH_TRANS = str.maketrans(
-        SANIT_TITLE_REPLACE_WITH_HYPH, '-' * len(SANIT_TITLE_REPLACE_WITH_HYPH)
+        SANIT_TITLE_REPLACE_WITH_HYPH, "-" * len(SANIT_TITLE_REPLACE_WITH_HYPH)
     )
+    SANIT_TITLE_REMOVE_PATTERN = re.compile(r"[^A-Za-z0-9-]")
 
     def sanitize_title(self) -> None:
         """
@@ -177,7 +177,7 @@ class Post(db.Model):
         self.sanitized_title = strip_html(self.sanitized_title)
         # (`translate()` is faster than regex)
         self.sanitized_title = self.sanitized_title.translate(self.SANIT_TITLE_HYPH_TRANS)
-        self.sanitized_title = self.SANIT_TITLE_PATTERN.sub("", self.sanitized_title)
+        self.sanitized_title = self.SANIT_TITLE_REMOVE_PATTERN.sub("", self.sanitized_title)
 
     def validate_titles_and_flush(self, should_add_to_db: bool) -> str:
         # check that title still exists after sanitization
