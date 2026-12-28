@@ -67,11 +67,11 @@ keep up-to-date:
     - `systemd` services
 - to connect to the mysql instance running in docker from the host:
     - if using mysql via unix socket:
-        - get the path to the unix socket on the host (it should be in a docker volume, something like `/var/lib/docker/volumes/shared_sckts/personal_website_mysql.sock`, i.e. the `PERSONAL_WEBSITE_MYSQL_SCKT` variable in `./.env`).
-        - use `mysql -S <path to unix socket> -u anonrand -p` (or whatever the db user name is; make sure to use the mysql user that has `%` as its host (because that means it can connect from any host, whereas `localhost` would mean that it can only connect from within the docker container)).
+        1. get the path to the unix socket on the host (it should be in a docker volume, something like `/var/lib/docker/volumes/shared_sckts/_data/personal_website_mysql.sock`, i.e. the `PERSONAL_WEBSITE_MYSQL_SCKT` variable in `.env`).
+        2. use `mysql -S <path to unix socket on host> -u <db username> -p` to connect (make sure to use the db user that has `%` as its host, as that means it can connect from any host whereas `localhost` would mean it can only connect from within the docker container).
     - if using mysql via tcp/ip port:
-        - make sure the mysql port (default 3306) is exposed from docker and there is a `.env` file on the host with `DATABASE_URL` pointing to `localhost`.
-        - use `mysql -u anonrand -p --protocol=tcp` to connect so it doesn't try to use a unix socket.
+        1. make sure the mysql port (default 3306) is exposed from docker.
+        2. use `mysql -u <db username> -p --protocol=tcp` to connect (on linux it defaults to sockets, hence `--protocol=tcp`).
 - to edit database schema:
     1. edit [./app/models.py](./app/models.py) on the host.
     2. run `flask db migrate -m <optional description of changes>` on the host in the python venv. this does require mysql connectivity from the host, as well as `.env` to be readable by whoever installed the venv (e.g. via the group)! the current setup does not allow non-root flask to connect to the mysql socket inside a docker named volume, so we can use a temporary docker container to tunnel the socket using `socat` as follows:
@@ -111,7 +111,7 @@ keep up-to-date:
         - if making manual edits, make sure downgrade commands are executed in reverse order compared to their corresponding upgrade commands.
 
     4. run `flask db upgrade` on the host in the python venv or restart the docker containers.
-        - if you see errors in docker startup that seem to suggest the most recent migration is trying to be applied twice, following an earlier shutdown of the container, it may be that during the last shutdown, the migration had only been partially applied to the db (this happens with mysql since it doesn't support transactional ddl). if this is the case, either manually rollback the partial changes that were applied, or manually apply the full change and run `flask db stamp head` from the host to tell alembic that the db is up to date and doesn't need that migration to be run anymore.
+        - if you see errors in docker startup that seem to suggest the most recent migration is trying to be applied twice, it may be that the migration had only been partially applied before the container was shut down previously (as mysql doesn't support transactional ddl). if this is the case, either manually rollback the partial changes that were applied, or manually apply the full changes and run `flask db stamp head` from the host to tell alembic that the db is up to date and doesn't need that migration to be applied anymore.
 
 ### access control notes
 
